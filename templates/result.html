@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Result — VeritasAI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: #1e1e2e;
+      --accent: #e8c547;
+      --text: #e8e8f0;
+      --muted: #5a5a7a;
+      --real: #4ade80;
+      --fake: #f87171;
+
+      --result-color: {% if label == 'REAL' %}#4ade80{% else %}#f87171{% endif %};
+      --result-bg: {% if label == 'REAL' %}rgba(74,222,128,0.08){% else %}rgba(248,113,113,0.08){% endif %};
+      --result-border: {% if label == 'REAL' %}rgba(74,222,128,0.25){% else %}rgba(248,113,113,0.25){% endif %};
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(232,197,71,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,197,71,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      padding: 48px 0 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .back-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 6px;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+
+    .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Result Hero ── */
+    .result-hero {
+      padding: 64px 0 40px;
+      text-align: center;
+    }
+
+    .verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--result-bg);
+      border: 1px solid var(--result-border);
+      border-radius: 999px;
+      padding: 10px 28px;
+      margin-bottom: 28px;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .verdict-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--result-color);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.3); }
+    }
+
+    .verdict-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--result-color);
+      font-weight: 500;
+    }
+
+    .result-hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(52px, 10vw, 96px);
+      font-weight: 900;
+      color: var(--result-color);
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: 16px;
+      animation: slideUp 0.6s ease;
+    }
+
+    .result-hero .subtitle {
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* ── Confidence Bar ── */
+    .confidence-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 36px;
+      margin-bottom: 20px;
+    }
+
+    .confidence-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .confidence-label span:first-child {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .confidence-label span:last-child {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--result-color);
+    }
+
+    .bar-bg {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--result-color);
+      border-radius: 4px;
+      width: 0;
+      transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ── Snippet ── */
+    .snippet-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 36px;
+      margin-bottom: 32px;
+    }
+
+    .snippet-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .snippet-text {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #9090b0;
+      font-style: italic;
+      border-left: 3px solid var(--result-color);
+      padding-left: 16px;
+    }
+
+    /* ── CTA ── */
+    .cta-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 64px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0a0a0f;
+      border: none;
+      padding: 14px 28px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+      display: inline-block;
+    }
+
+    .btn-primary:hover { background: #f5d76e; transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 14px 28px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.2s;
+      display: inline-block;
+    }
+
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0;
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    footer span { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <a href="/" style="text-decoration:none;" class="logo-title">VeritasAI</a>
+      <a href="/" class="back-btn">← Analyze Another</a>
+    </div>
+  </header>
+
+  <!-- Result Hero -->
+  <section class="result-hero">
+    <div class="verdict-badge">
+      <div class="verdict-dot"></div>
+      <span class="verdict-text">Analysis Complete</span>
+    </div>
+    <h1>{{ label }}</h1>
+    <p class="subtitle">
+      {% if label == 'REAL' %}
+        This article appears to be credible and legitimate.
+      {% else %}
+        This article shows strong indicators of misinformation.
+      {% endif %}
+    </p>
+  </section>
+
+  <!-- Confidence -->
+  <div class="confidence-card">
+    <div class="confidence-label">
+      <span>// Confidence Score</span>
+      <span id="conf-display">{{ confidence }}%</span>
+    </div>
+    <div class="bar-bg">
+      <div class="bar-fill" id="conf-bar"></div>
+    </div>
+  </div>
+
+  <!-- Snippet -->
+  <div class="snippet-card">
+    <div class="snippet-label">// Analyzed Text Snippet</div>
+    <p class="snippet-text">"{{ news_text }}"</p>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-row">
+    <a href="/" class="btn-primary">Analyze Another Article</a>
+    <a href="/" class="btn-ghost">← Back to Home</a>
+  </div>
+
+</div>
+
+<footer>
+  <div class="container">
+    Built with <span>Flask · scikit-learn · TF-IDF</span> · Final Year Project
+  </div>
+</footer>
+
+<script>
+  // Animate confidence bar on load
+  window.addEventListener('load', () => {
+    const bar = document.getElementById('conf-bar');
+    setTimeout(() => {
+      bar.style.width = '{{ confidence }}%';
+    }, 300);
+  });
+</script>
+
+</body>
+</html>
